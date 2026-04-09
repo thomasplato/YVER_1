@@ -1,0 +1,41 @@
+\documentclass[12pt, a4paper
+]{article}
+\usepackage[utf8]{inputenc}% standard in Overleaf
+\usepackage[danish]{babel}
+\usepackage{graphicx} % to insert pics
+\usepackage[parfill]{parskip}% Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{amsmath}% necessary for equations
+\usepackage{amssymb}
+\usepackage{hyperref} % to use web refereces
+\usepackage{endnotes}
+\usepackage{hyperref}
+\usepackage{float} 
+
+\title{Øvelser med app'en}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\textbf{Øvelse 1: Betydningen af K}\\
+Kør algoritmen med $K=2$, $K=3$ og $K=4$ på variablene fedtprocent og proteinprocent. Undersøg racefordelingen i hver klynge. Ved hvilken værdi af $K$ ser du den tydeligste adskillelse af racerne?
+
+\textbf{Øvelse 2: Celletal og sundhed}\\
+Højt celletal (scc) kan indikere yverbetændelse hos koen. Kør clustering med $K=2$ på variablene mælkeydelse og celletal. Beskriv de to klynger -- hvad karakteriserer dem? Diskuter, hvordan et mejeri kunne bruge denne information.
+
+\textbf{Øvelse 3: Valg af variable}\\
+Kør først clustering med kun fedtprocent og mælkeydelse. Kør derefter igen med alle fem variable. Sammenlign resultaterne. Giver det ``bedre'' klynger at bruge flere variable? Brug silhouette-scoren til at vurdere dette.
+
+\textbf{Øvelse 4: Matematisk beregning}\\
+Antag at en centroid har koordinaterne $(\text{fatpct}, \text{protpct}) = (4.5, 3.8)$, og at en mælkeprøve har værdierne $(5.2, 3.5)$. Beregn den euklidiske afstand mellem prøven og centroiden.
+
+\textbf{Øvelse 5: Fortolkning}\\
+Forklar med egne ord, hvorfor det er bemærkelsesværdigt, at K-means kan finde klynger, der svarer til koracer, selvom algoritmen ikke kender til racerne. Hvad fortæller dette os om sammenhængen mellem mælkens sammensætning og koens genetik?
+
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.3cm}
+
+\end{document}

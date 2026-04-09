@@ -1,0 +1,303 @@
+\documentclass[12pt, a4paper
+]{article}
+\usepackage[utf8]{inputenc}% standard in Overleaf
+\usepackage[danish]{babel}
+\usepackage{graphicx} % to insert pics
+\usepackage[parfill]{parskip}% Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{amsmath}% necessary for equations
+\usepackage{amssymb}
+\usepackage{hyperref} % to use web refereces
+\usepackage{endnotes}
+\usepackage{hyperref}
+\usepackage{float} 
+
+\title{Fra teori til praksis: K-means på mælkedata}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+Vi har nu set, hvordan K-means algoritmen fungerer på et kunstigt datasæt med 300 punkter i planen. Men algoritmen bliver først rigtig interessant, når vi anvender den på ægte data fra den virkelige verden. For at gøre teorien håndgribelig har vi udviklet en interaktiv web-applikation, der demonstrerer K-means clustering på et stort datasæt fra dansk mælkeproduktion
+\footnote{\textbf{Kilde:} \href{https://cran.r-project.org/package=doBy}{CRAN: doBy-pakken (datasæt \texttt{milkman})}.}
+
+
+\subsection*{Datasættet: Mælkemålinger fra danske køer}
+
+Datasættet indeholder over 160.000 individuelle mælkemålinger fra danske malkekøer. Hver måling er karakteriseret ved fem variable:
+
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Variabel} & \textbf{Beskrivelse} & \textbf{Enhed} \\
+\hline
+my & Mælkeydelse pr. malkning & kg \\
+fatpct & Fedtprocent i mælken & \% \\
+protpct & Proteinprocent i mælken & \% \\
+lactpct & Laktoseprocent i mælken & \% \\
+scc & Somatisk celletal & 1000 celler/mL \\
+\hline
+\end{tabular}
+\end{center}
+
+Derudover er hver måling knyttet til en bestemt korace: \textit{RDM} (Rød Dansk Malkerace), \textit{Jersey} eller \textit{Holstein}. Disse tre racer har forskellige karakteristika -- for eksempel er Jersey-køer kendt for at producere mælk med højt fedtindhold, mens Holstein typisk giver større mælkemængder.
+
+Bemærk, at racen \textit{ikke} bruges som input til clustering-algoritmen. I stedet kan vi bagefter undersøge, hvordan de fundne klynger fordeler sig på racer. Dette giver os mulighed for at se, om algoritmen ``opdager'' naturlige grupperinger, der svarer til de biologiske forskelle mellem racerne.
+
+\subsection*{Fra 2D til flere dimensioner}
+
+I de tidligere afsnit arbejdede vi med punkter i planen, hvor hvert punkt havde to koordinater $(x, y)$. I mælkedatasættet har vi derimod fem variable, så hvert datapunkt kan tænkes som et punkt i et 5-dimensionelt rum:
+\[
+\mathbf{p} = (\text{my}, \text{fatpct}, \text{protpct}, \text{lactpct}, \text{scc})
+\]
+
+Vi kan ikke tegne et 5-dimensionelt rum, men matematikken fungerer på præcis samme måde. Den euklidiske afstand mellem to punkter $\mathbf{p}$ og $\mathbf{q}$ i dette rum er:
+\[
+d(\mathbf{p}, \mathbf{q}) = \sqrt{(\text{my}_p - \text{my}_q)^2 + (\text{fatpct}_p - \text{fatpct}_q)^2 + \cdots + (\text{scc}_p - \text{scc}_q)^2}
+\]
+
+I app'en kan du vælge, hvilke variable du vil bruge til clustering. Vælger du kun to variable (fx fedtprocent og proteinprocent), kan resultaterne visualiseres i et almindeligt koordinatsystem. Vælger du flere variable, arbejder algoritmen i højere dimensioner, men visualiseringen viser stadig kun to af variablene ad gangen.
+
+\subsection*{Standardisering af data}
+
+Et vigtigt praktisk aspekt, som app'en håndterer automatisk, er 
+\textbf{standardisering} af data. Problemet er, at de fem variable har meget forskellige størrelsesordener:
+
+\begin{itemize}
+    \item Mælkeydelse ligger typisk mellem 5 og 15 kg
+    \item Fedtprocent ligger typisk mellem 3 og 8 \%
+    \item Celletallet kan variere fra under 50 til flere tusinde
+\end{itemize}
+
+Hvis vi bruger de rå tal direkte, vil celletallet dominere afstandsberegningerne fuldstændigt, simpelthen fordi tallene er så meget større. En forskel på 1000 i celletal vil veje meget tungere end en forskel på 1 i fedtprocent, selvom begge forskelle kan være lige betydningsfulde biologisk set.
+
+Løsningen er at \textit{standardisere} hver variabel, så den har gennemsnit 0 og standardafvigelse 1. For en variabel $X$ med gennemsnit $\mu$ og standardafvigelse $\sigma$ beregnes den standardiserede værdi som:
+\[
+X_{\text{std}} = \frac{X - \mu}{\sigma}
+\]
+
+Efter standardisering måles alle variable i samme ``enhed'' (antal standardafvigelser fra gennemsnittet), og ingen enkelt variabel dominerer\footnote{\textbf{Håndtering af manglende værdier:} I virkelige datasæt mangler der tilmed ofte enkelte målinger. I app'en håndteres dette ved \emph{mean imputation}: manglende numeriske værdier erstattes med gennemsnittet af den pågældende variabel. Hvis fx en fedtprocent-måling mangler, indsættes gennemsnittet af alle øvrige fedtprocent-målinger. Denne metode er simpel og bevarer datasættets overordnede middelværdi, men den reducerer variansen en smule, da de imputerede punkter samler sig omkring gennemsnittet. For et stort datasæt som \texttt{milkman} med over 160.000 observationer har enkelte imputerede værdier dog minimal indflydelse på klyngeresultaterne.}.
+
+\subsection*{Hvad viser app'en?}
+
+Når du kører K-means i app'en, får du:
+
+\textbf{Et scatterplot} hvor hvert punkt repræsenterer én mælkemåling. Punkterne er farvet efter, hvilken klynge de tilhører. De sorte stjerner markerer \textit{centroiderne} -- altså tyngdepunkterne for hver klynge. Dette svarer til de sorte krydser i figuren med de 8 iterationer, som vi så tidligere.
+
+K-means-app'en viser også \textbf{klyngestatistik} for hver klynge, herunder:
+\begin{itemize}
+    \item Antal målinger i klyngen
+    \item Gennemsnitsværdier for de valgte variable
+    \item Fordelingen af koracer (hvor mange procent RDM, Jersey og Holstein)
+\end{itemize}
+
+Endelig ser man en \textbf{silhouette-score} som måler, hvor godt data passer til den fundne clustering. Scoren ligger mellem $-1$ og $1$, hvor højere værdier indikerer mere veldefinerede klynger.
+
+\subsection*{Et konkret eksempel}
+
+Forestil dig, at vi vælger $K=3$ klynger og bruger variablene fedtprocent og mælkeydelse. Algoritmen finder nu tre centroids og tildeler hver af de 160.000 målinger til den nærmeste centroid.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/K_3_my_fatpct.png}
+\end{figure}
+
+
+Når vi bagefter ser på racefordelingen i hver klynge, ser resultatet sådan ud:
+
+\begin{center}
+\begin{tabular}{|l|c|c|c|}
+\hline
+& \textbf{Klynge 0} & \textbf{Klynge 1} & \textbf{Klynge 2} \\
+\hline
+RDM & 40,3\% & 32,3\% & 13,2\% \\
+Jersey & 26,4\% & 12,4\% & 78\% \\
+Holstein & 33,4\% & 55,3\% & 8,8\% \\
+\hline
+Gns. fedtpct & 5,09\% & 4,3\% & 7,13\% \\
+Gns. mælkeydelse & 8,55 kg & 14,75 kg & 6,77 kg \\
+\hline
+\end{tabular}
+\end{center}
+
+Her ser vi, at Klynge 2 har høj fedtprocent og lav mælkeydelse -- og netop denne klynge domineres af Jersey-køer (78\%). Dette stemmer overens med, hvad vi ved om Jersey-racen: de producerer mindre mælk, men med højere fedtindhold.
+
+Klynge 1 har derimod lav fedtprocent og høj mælkeydelse, og her finder vi mange Holstein-køer (55,3\%). Igen stemmer dette med racens karakteristika.
+
+Det bemærkelsesværdige er, at algoritmen fandt disse grupperinger \textit{uden} at kende til racerne -- den brugte kun de numeriske mælkemålinger. K-means har altså ``genopdaget'' biologiske forskelle mellem racerne, udelukkende baseret på mælkens sammensætning.
+
+\subsection*{Sammenhæng med matematikken}
+
+App'en illustrerer direkte de begreber, vi har gennemgået:
+
+\textbf{Afstandsmålet:} App'en bruger den euklidiske afstand (2-normen), som vi definerede tidligere. Når algoritmen afgør, hvilken klynge et punkt tilhører, beregner den afstanden til alle centroids og vælger den nærmeste.
+
+\textbf{Centroid-beregning:} Efter hver tildeling genberegnes centroiderne som gennemsnittet af alle punkter i klyngen. I figuren med centroid-bevægelser så vi, hvordan centroiderne ``vandrer'' mod deres endelige position. Det samme sker i app'en, bare i et højere-dimensionelt rum.
+
+\textbf{Iteration:} Algoritmen gentager processen -- beregn afstande, tildel punkter, opdater centroids -- indtil centroiderne ikke længere flytter sig væsentligt. App'en viser det endelige resultat, men bag kulisserne har den kørt flere iterationer for at nå dertil.
+
+\subsection*{Perspektivering}
+
+K-means clustering på mælkedata er ikke bare en øvelse — lignende metoder bruges faktisk i kvæg- og mejerirelateret forskning. Ved at gruppere mælkeprøver kan man identificere køer med afvigende produktionsmønstre eller mælkekvalitet, hvilket kan bidrage til bedre managementbeslutninger i besætninger\footnote{Se fx \url{https://www.mdpi.com/2076-2615/15/22/3246 }} . 
+
+Mere generelt illustrerer eksemplet, hvordan matematik og dataanalyse kan afdække mønstre i store datamængder -- mønstre, som ville være umulige at opdage ved at kigge på de 160.000 målinger én ad gangen. Det er denne evne til at finde struktur i kaos, der gør clustering-algoritmer til et vigtigt værktøj i moderne datavidenskab.
+
+\newpage
+
+\subsection*{Øvelser med app'en}
+
+\textbf{Øvelse 1: Betydningen af K}\\
+Kør algoritmen med $K=2$, $K=3$ og $K=4$ på variablene fedtprocent og proteinprocent. Undersøg racefordelingen i hver klynge. Ved hvilken værdi af $K$ ser du den tydeligste adskillelse af racerne?
+
+\textbf{Øvelse 2: Celletal og sundhed}\\
+Højt celletal (scc) kan indikere yverbetændelse hos koen. Kør clustering med $K=2$ på variablene mælkeydelse og celletal. Beskriv de to klynger -- hvad karakteriserer dem? Diskuter, hvordan et mejeri kunne bruge denne information.
+
+\textbf{Øvelse 3: Valg af variable}\\
+Kør først clustering med kun fedtprocent og mælkeydelse. Kør derefter igen med alle fem variable. Sammenlign resultaterne. Giver det ``bedre'' klynger at bruge flere variable? Brug silhouette-scoren til at vurdere dette.
+
+\textbf{Øvelse 4: Matematisk beregning}\\
+Antag at en centroid har koordinaterne $(\text{fatpct}, \text{protpct}) = (4.5, 3.8)$, og at en mælkeprøve har værdierne $(5.2, 3.5)$. Beregn den euklidiske afstand mellem prøven og centroiden.
+
+\textbf{Øvelse 5: Fortolkning}\\
+Forklar med egne ord, hvorfor det er bemærkelsesværdigt, at K-means kan finde klynger, der svarer til koracer, selvom algoritmen ikke kender til racerne. Hvad fortæller dette os om sammenhængen mellem mælkens sammensætning og koens genetik?
+
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.3cm}
+
+\newpage
+
+\subsection*{Lærerens løsningsnoter:}
+
+Bemærk at resultaterne ændres en smule pga. varierende start-centroids.
+
+\textbf{Øvelse 1}
+
+
+K=2 (bemærk at skalaerne på x- og y-akser er forskellige)
+   
+          \begin{center}
+            \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_Voronoi_K2b.png}\\
+            \small 
+          \end{center}
+          \begin{center}
+            \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_stat_K2b.png}\\
+            \small 
+          \end{center}
+
+\newpage
+ 
+K=3 (bemærk at skalaerne på x- og y-akser er forskellige)
+   
+ 
+      \begin{center}
+        \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_Voronoi_K3.png}\\
+        \small 
+      \end{center}
+      \begin{center}
+        \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_stat_K3.png}\\
+        \small 
+      \end{center}
+
+\newpage
+
+K=4 (bemærk at skalaerne på x- og y-akser er forskellige)
+   
+     
+      \begin{center}
+        \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_Voronoi_K4.png}\\
+        \small 
+      \end{center}
+      \begin{center}
+        \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv1_stat_K4.png}\\
+        \small 
+      \end{center}
+      
+\newpage
+\textbf{Øvelse 2}
+
+K=2 (bemærk at skalaerne på x- og y-akser er forskellige)
+   
+ 
+      \begin{center}
+        \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv2_Voronoi_K2.png}\\
+        \small 
+      \end{center}
+      \begin{center}
+        \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv2_stat.png}\\
+        \small 
+      \end{center}
+
+\newpage
+\textbf{Øvelse 3}
+
+K=3 og variable kun fedtprocent og mælkeydelse
+
+       \begin{center}
+        \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv3_my_fat_Voro.png}\\
+        \small 
+      \end{center}
+      \begin{center}
+        \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv3_my_fat_stat.png}\\
+        \small 
+      \end{center}
+
+\newpage
+K=3 og alle 5 variable: mælkeydelse, fedtprocecnt, proteinprocent, laktoseprocent og somatisk celletal
+
+       \begin{center}
+        \includegraphics[width=0.5\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv3_all_var_Voro.png}\\
+        \small 
+      \end{center}
+      \begin{center}
+        \includegraphics[width=1.0\linewidth]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/Øv3_all_var_stat.png}\\
+        \small 
+      \end{center}
+
+
+\newpage
+\textbf{Øvelse 4}
+
+Vi har en centroid og en mælkeprøve med koordinaterne:
+\[
+\mathbf{c} = \begin{pmatrix} 4{,}5 \\ 3{,}8 \end{pmatrix} \quad \text{og} \quad 
+\mathbf{p} = \begin{pmatrix} 5{,}2 \\ 3{,}5 \end{pmatrix}
+\]
+hvor første koordinat er fedtprocent og anden koordinat er proteinprocent.
+
+For at finde den euklidiske afstand beregner vi først differensvektoren:
+\[
+\mathbf{p} - \mathbf{c} = \begin{pmatrix} 5{,}2 \\ 3{,}5 \end{pmatrix} - \begin{pmatrix} 4{,}5 \\ 3{,}8 \end{pmatrix}
+= \begin{pmatrix} 5{,}2 - 4{,}5 \\ 3{,}5 - 3{,}8 \end{pmatrix}
+= \begin{pmatrix} 0{,}7 \\ -0{,}3 \end{pmatrix}
+\]
+
+Den euklidiske afstand er længden af denne differensvektor:
+\[
+d(\mathbf{p}, \mathbf{c}) = \left\| \begin{pmatrix} 0{,}7 \\ -0{,}3 \end{pmatrix} \right\|_2 
+= \sqrt{0{,}7^2 + (-0{,}3)^2}
+= \sqrt{0{,}49 + 0{,}09}
+= \sqrt{0{,}58}
+\approx 0{,}76
+\]
+
+\textbf{Svar:} Den euklidiske afstand mellem mælkeprøven og centroiden er $\sqrt{0{,}58} \approx 0{,}76$.
+
+\textit{Fortolkning:} Denne afstand er i ``enheder'' af procent, da både fedtprocent og proteinprocent måles i procent. 
+
+% Løsning til Øvelse 5: Fortolkning
+
+\textbf{Øvelse 5}
+
+Det bemærkelsesværdige er, at K-means algoritmen \textit{kun} får tallene -- mælkeydelse, fedtprocent, proteinprocent osv. -- som input. Algoritmen ved intet om, at der findes forskellige koracer, og den får ikke oplyst, hvilken race hver ko tilhører.
+
+Alligevel finder algoritmen klynger, der i høj grad svarer til de biologiske racer.
+
+Dette fortæller os, at mælkens sammensætning er tæt koblet til koens genetik. Jersey-køer har gennem generationers avlsarbejde udviklet egenskaber, der giver høj fedtprocent og lavere mælkemængde -- og disse egenskaber afspejles direkte i de målbare variable. På samme måde er Holstein avlet til høj ydelse med lavere fedtindhold.
+
+K-means ``genopdager'' altså biologiske forskelle udelukkende ud fra tal. Det viser, at der er reel struktur i data -- ikke tilfældige mønstre -- og at matematik kan afdække sammenhænge, som har rod i den fysiske og biologiske virkelighed.
+
+
+
+\end{document}

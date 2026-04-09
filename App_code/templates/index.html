@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-means Clustering - Mælkeproduktion</title>
+    
+    <!-- Cache-busting meta tags for development -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <!-- External CSS with cache busting -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}?v={{ cache_version }}" type="text/css">
+    
+    <style>
+        /* Additional inline styles if needed - Version: {{ cache_version }} */
+        /* Most styles now loaded from external CSS file */
+        /* Only critical/dynamic inline styles remain here */
+    </style>
+</head>
+<body>
+    <h1>K-means Clustering - Mælkeproduktion</h1>
+    
+    <!-- Preview Cards -->
+    <div id="preview-cards" class="preview-section" style="display: none;">
+        <div class="preview-card">
+            <h4>Analyse Status</h4>
+            <p id="preview-clusters">Klar til clustering</p>
+            <p id="preview-score">Score: Venter...</p>
+        </div>
+        <div class="preview-note">
+            <small>Detaljeret analyse findes nedenfor efter clustering</small>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="controls">
+            <h3>Vælg Features</h3>
+            <div id="feature-selection" class="feature-selection">
+                <!-- Will be populated dynamically -->
+            </div>
+            
+            <h3>Antal Klynger (K)</h3>
+            <select id="k-value">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+            </select>
+            
+            <br><br>
+            <button id="cluster-button" onclick="performClustering()">Udfør Clustering</button>
+            <div id="loading" class="loading">Beregner klynger...</div>
+
+            <div id="error-message" class="error-message"></div>
+
+            <div class="help-text">
+                <h3>Vejledning</h3>
+                <ol>
+                    <li>Vælg mindst 2 features fra listen</li>
+                    <li>Vælg antal klynger (K)</li>
+                    <li>Klik på "Udfør Clustering"</li>
+                    <li>Hold musen over punkterne for at se detaljer</li>
+                </ol>
+            </div>
+            
+        </div>
+        
+        <div class="plot-container" id="plot"></div>
+    </div>
+    
+    <!-- Scroll Indicator -->
+    <div id="scroll-indicator" class="scroll-indicator" style="display: none;">
+        <div class="scroll-arrow">↓</div>
+        <p>Se detaljeret analyse nedenfor</p>
+    </div>
+    
+    <div class="bottom-section">
+        <div id="cluster-stats" class="stats-container">
+            <div class="enhanced-header">
+                <h3>📊 KLYNGE STATISTIK</h3>
+                <p class="header-description">Se hvordan dine data er grupperet og fordelt</p>
+            </div>
+            <div id="stats-content"></div>
+            <table id="breed-distribution" class="breed-table">
+                <thead>
+                    <tr>
+                        <th>Klynge</th>
+                        <th>Størrelse</th>
+                        <th>RDM %</th>
+                        <th>Jersey %</th>
+                        <th>Holstein %</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <h4 style="margin-top: 20px; color: #2e7d32;">📈 Gennemsnitsværdier pr. klynge</h4>
+            <table id="feature-means-table" class="breed-table">
+                <thead id="feature-means-header">
+                    <tr>
+                        <th>Klynge</th>
+                        <!-- Feature columns will be added dynamically -->
+                    </tr>
+                </thead>
+                <tbody id="feature-means-body"></tbody>
+            </table>
+            
+            <div class="silhouette-explanation">
+                <p><strong>Silhouette Score:</strong> <span id="silhouette-value">-</span></p>
+                <p style="font-size: 0.9em; color: #666; line-height: 1.4; margin: 10px 0;">
+                    • Værdier tæt på <strong>1.0</strong>: Perfekt adskilte klynger<br>
+                    • Værdier omkring <strong>0.5-0.7</strong>: Godt definerede klynger<br>
+                    • Værdier omkring <strong>0.2-0.5</strong>: Overlappende klynger<br>
+                    • Værdier tæt på <strong>0.0</strong>: Dårligt adskilte klynger<br>
+                    • <strong>Negative værdier</strong>: Forkert tildelte datapunkter
+                </p>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div id="multi-feature-explanation" class="multi-feature-explanation">
+                <div class="enhanced-header">
+                    <h4>🔍 FLERE FEATURES END 2</h4>
+                    <p class="header-description">Forstå hvordan multidimensionel clustering fungerer</p>
+                </div>
+                <p>Når du vælger mere end 2 features, sker følgende:</p>
+                <p><strong>Klyngering:</strong> Algoritmen bruger alle valgte features til at beregne afstande i et multidimensionelt rum. Selv om du kun ser 2 dimensioner i plottet, påvirker alle features klyngedannelsen.</p>
+                <p><strong>Visualisering:</strong> Plottet viser kun de første 2 valgte features som X- og Y-akser, men farverne og klyngetilhørsforholdet er baseret på alle valgte features.</p>
+                <p><strong>Eksempel:</strong> Hvis du vælger 4 features (mælkeydelse, fedtprocent, proteinprocent, laktoseprocent), beregnes klyngerne i et 4-dimensionelt rum, men plottet viser kun mælkeydelse vs. fedtprocent.</p>
+                <p><strong>Fordele:</strong> Flere features giver mere nuancerede klynger, da algoritmen har flere faktorer at vurdere køerne ud fra.</p>
+                <p><strong>Tip:</strong> Prøv først med 2 features for at forstå sammenhængen, og tilføj derefter flere for at se hvordan det påvirker klyngerne.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Floating Navigation Buttons -->
+    <div id="floating-nav" class="floating-nav">
+        <button onclick="showDatasetModal()" class="nav-button">📄 Datasæt</button>
+        <button onclick="scrollToAnalysis()" class="nav-button">📊 Analyse</button>
+        <button onclick="showGuideModal()" class="nav-button">❓ Hvad gør jeg?</button>
+    </div>
+
+    <!-- Modal for Dataset Info -->
+    <div id="dataset-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📄 Datasæt Information</h3>
+                <span class="close" onclick="closeModal('dataset-modal')">&times;</span>
+            </div>
+            <div id="dataset-content" class="modal-body">
+                <p>Indlæser...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Guide -->
+    <div id="guide-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>❓ Hvad gør jeg?</h3>
+                <span class="close" onclick="closeModal('guide-modal')">&times;</span>
+            </div>
+            <div id="guide-content" class="modal-body">
+                <p>Indlæser...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load available features when page loads
+        window.onload = async function() {
+            const response = await fetch('/get_features');
+            const data = await response.json();
+            const featureSelection = document.getElementById('feature-selection');
+
+            // Default features to select
+            const defaultFeatures = ['fatpct', 'lactpct'];
+
+            Object.entries(data.features).forEach(([feature, description]) => {
+                const div = document.createElement('div');
+                div.className = 'feature-option';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = feature;
+                checkbox.value = feature;
+
+                // Pre-select default features
+                if (defaultFeatures.includes(feature)) {
+                    checkbox.checked = true;
+                }
+
+                const label = document.createElement('label');
+                label.htmlFor = feature;
+                label.textContent = feature;
+
+                const desc = document.createElement('div');
+                desc.className = 'feature-description';
+                desc.textContent = description;
+
+                div.appendChild(checkbox);
+                div.appendChild(label);
+                div.appendChild(desc);
+                featureSelection.appendChild(div);
+            });
+
+            // Show the green navigation buttons immediately
+            showFloatingNav();
+
+            // Automatically perform initial clustering with defaults
+            setTimeout(function() {
+                performClustering();
+            }, 500);
+        }
+
+        function updateMultiFeatureExplanation() {
+            const features = Array.from(document.querySelectorAll('#feature-selection input[type="checkbox"]:checked'));
+            const explanation = document.getElementById('multi-feature-explanation');
+            
+            if (features.length > 2) {
+                explanation.classList.add('show');
+            } else {
+                explanation.classList.remove('show');
+            }
+        }
+        
+        // Add event listeners to checkboxes to show/hide explanation
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'checkbox' && e.target.closest('#feature-selection')) {
+                updateMultiFeatureExplanation();
+            }
+        });
+
+        async function performClustering() {
+            const button = document.getElementById('cluster-button');
+            const loading = document.getElementById('loading');
+            button.disabled = true;
+            loading.style.display = 'block';
+            const features = Array.from(document.querySelectorAll('#feature-selection input[type="checkbox"]:checked')).map(cb => cb.value);
+            const k = Number(document.getElementById('k-value').value);
+            
+            if (features.length < 2) {
+                alert('Vælg venligst mindst 2 features');
+                return;
+            }
+            
+            const response = await fetch('/cluster', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    features: features,
+                    k: Number(k)
+                })
+            });
+            
+            const data = await response.json();
+            const errorMessage = document.getElementById('error-message');
+            const statsContent = document.getElementById('stats-content');
+            
+            // Clear previous error messages and stats
+            errorMessage.style.display = 'none';
+            errorMessage.textContent = '';
+            statsContent.innerHTML = '';
+            
+            if (data.success) {
+                // Display the plot
+                const plotData = JSON.parse(data.plot);
+                Plotly.newPlot('plot', plotData);
+                
+                // Extract and display silhouette score from plot title
+                const title = plotData.layout.title.text;
+                const silhouetteMatch = title.match(/Silhouette Score: ([0-9.-]+)/);
+                if (silhouetteMatch) {
+                    document.getElementById('silhouette-value').textContent = silhouetteMatch[1];
+                }
+                
+                // Display cluster statistics
+                if (data.cluster_stats) {
+                    // Clear previous content
+                    const tableBody = document.querySelector('#breed-distribution tbody');
+                    tableBody.innerHTML = '';
+                    
+                    // Clear and rebuild feature means table
+                    const featureMeansHeader = document.getElementById('feature-means-header').querySelector('tr');
+                    const featureMeansBody = document.getElementById('feature-means-body');
+                    featureMeansHeader.innerHTML = '<th>Klynge</th>';
+                    featureMeansBody.innerHTML = '';
+                    
+                    // Get feature names from response (or use defaults)
+                    const featureNames = data.feature_names || {
+                        'my': 'Mælkeydelse (kg)',
+                        'fatpct': 'Fedtpct (%)',
+                        'protpct': 'Proteinpct (%)',
+                        'lactpct': 'Laktosepct (%)',
+                        'scc': 'Celletal (1000/mL)'
+                    };
+                    
+                    // Build header for feature means table based on first cluster's features
+                    const firstClusterStats = Object.values(data.cluster_stats)[0];
+                    if (firstClusterStats && firstClusterStats.feature_means) {
+                        Object.keys(firstClusterStats.feature_means).forEach(feature => {
+                            const th = document.createElement('th');
+                            th.textContent = featureNames[feature] || feature;
+                            featureMeansHeader.appendChild(th);
+                        });
+                    }
+                    
+                    Object.entries(data.cluster_stats).forEach(([cluster, stats]) => {
+                        // Add row to breed distribution table
+                        const row = document.createElement('tr');
+                        const holsteinPercent = stats.breeds.Holstein ? stats.breeds.Holstein.percent : 0;
+                        row.innerHTML = `
+                            <td>${cluster}</td>
+                            <td>${stats.size} (${stats.percent}%)</td>
+                            <td>${stats.breeds.RDM ? stats.breeds.RDM.percent : 0}%</td>
+                            <td>${stats.breeds.Jersey ? stats.breeds.Jersey.percent : 0}%</td>
+                            <td>${holsteinPercent}%</td>
+                        `;
+                        tableBody.appendChild(row);
+                        
+                        // Add row to feature means table
+                        if (stats.feature_means) {
+                            const meansRow = document.createElement('tr');
+                            let meansHtml = `<td>${cluster}</td>`;
+                            Object.values(stats.feature_means).forEach(meanValue => {
+                                meansHtml += `<td>${meanValue}</td>`;
+                            });
+                            meansRow.innerHTML = meansHtml;
+                            featureMeansBody.appendChild(meansRow);
+                        }
+                    });
+                }
+                
+                // Show and update preview cards
+                updatePreviewCards(k, silhouetteMatch);
+                
+                // Show scroll indicator after successful clustering
+                showScrollIndicator();
+                
+                // Show floating navigation
+                showFloatingNav();
+                
+                // Gentle auto-scroll hint after delay
+                setTimeout(function() {
+                    window.scrollBy({ top: 150, behavior: 'smooth' });
+                }, 3000);
+                
+            } else {
+                // Display error message
+                errorMessage.style.display = 'block';
+                errorMessage.textContent = data.error;
+            }
+            button.disabled = false;
+            loading.style.display = 'none';
+        }
+
+        function showScrollIndicator() {
+            const indicator = document.getElementById('scroll-indicator');
+            indicator.style.display = 'block';
+            indicator.addEventListener('click', function() {
+                document.getElementById('cluster-stats').scrollIntoView({ 
+                    behavior: 'smooth' 
+                });
+            });
+        }
+
+        function updatePreviewCards(k, silhouetteMatch) {
+            const previewSection = document.getElementById('preview-cards');
+            const clustersText = document.getElementById('preview-clusters');
+            const scoreText = document.getElementById('preview-score');
+            
+            previewSection.style.display = 'block';
+            clustersText.textContent = `${k} klynger oprettet`;
+            scoreText.textContent = `Score: ${silhouetteMatch ? silhouetteMatch[1] : 'Beregnet'}`;
+        }
+
+        function scrollToAnalysis() {
+            document.getElementById('cluster-stats').scrollIntoView({ 
+                behavior: 'smooth' 
+            });
+        }
+
+        function showFloatingNav() {
+            const floatingNav = document.getElementById('floating-nav');
+            floatingNav.style.display = 'block';
+        }
+
+        // Hide scroll indicator after user discovers sections
+        window.addEventListener('scroll', function() {
+            const indicator = document.getElementById('scroll-indicator');
+            const statsSection = document.getElementById('cluster-stats');
+            if (statsSection && indicator && statsSection.getBoundingClientRect().top < window.innerHeight) {
+                indicator.classList.add('hidden');
+            }
+        });
+
+        // Modal functions
+        async function showDatasetModal() {
+            const modal = document.getElementById('dataset-modal');
+            const content = document.getElementById('dataset-content');
+            
+            modal.style.display = 'block';
+            content.innerHTML = '<p>Indlæser datasæt information...</p>';
+            
+            try {
+                const response = await fetch('/get_dataset_info');
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.is_html) {
+                        // Display HTML content directly
+                        content.innerHTML = data.content;
+                    } else {
+                        // Display as plain text (for PDF fallback)
+                        content.innerHTML = `<pre style="white-space: pre-wrap; font-family: Arial, sans-serif;">${data.content}</pre>`;
+                    }
+                } else {
+                    content.innerHTML = `<p style="color: red;">Fejl: ${data.error}</p>`;
+                }
+            } catch (error) {
+                content.innerHTML = `<p style="color: red;">Fejl ved indlæsning: ${error.message}</p>`;
+            }
+        }
+
+        async function showGuideModal() {
+            const modal = document.getElementById('guide-modal');
+            const content = document.getElementById('guide-content');
+            
+            modal.style.display = 'block';
+            content.innerHTML = '<p>Indlæser vejledning...</p>';
+            
+            try {
+                const response = await fetch('/get_guide_content');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Simple markdown-like formatting
+                    let formattedContent = data.content
+                        .replace(/^# (.*$)/gm, '<h2>$1</h2>')
+                        .replace(/^## (.*$)/gm, '<h3>$1</h3>')
+                        .replace(/^### (.*$)/gm, '<h4>$1</h4>')
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/^\- (.*$)/gm, '• $1')
+                        .replace(/^\d+\. (.*$)/gm, '<div style="margin-left: 20px;">$1</div>')
+                        .replace(/\n\n/g, '</p><p>')
+                        .replace(/\n/g, '<br>');
+                    
+                    content.innerHTML = `<p>${formattedContent}</p>`;
+                } else {
+                    content.innerHTML = `<p style="color: red;">Fejl: ${data.error}</p>`;
+                }
+            } catch (error) {
+                content.innerHTML = `<p style="color: red;">Fejl ved indlæsning: ${error.message}</p>`;
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const datasetModal = document.getElementById('dataset-modal');
+            const guideModal = document.getElementById('guide-modal');
+            
+            if (event.target == datasetModal) {
+                datasetModal.style.display = 'none';
+            }
+            if (event.target == guideModal) {
+                guideModal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

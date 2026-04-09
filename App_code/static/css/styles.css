@@ -1,0 +1,423 @@
+/* K-means Clustering Application Styles - Updated with Fixed Button Positioning */
+/* Cache-busting version: {{cache_version}} - Updated: 2024-12-21 */
+
+body {
+    font-family: Arial, sans-serif;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+}
+
+.controls {
+    padding: 20px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    position: relative;
+    z-index: 10;
+}
+
+.plot-container {
+    min-height: 600px;
+    position: relative;
+    z-index: 1;
+}
+
+.feature-selection {
+    margin: 10px 0;
+}
+
+.feature-option {
+    display: block;
+    padding: 8px;
+    margin: 5px 0;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.feature-option:hover {
+    background: #f0f0f0;
+}
+
+.feature-option input[type="checkbox"] {
+    margin-right: 10px;
+}
+
+.feature-description {
+    font-size: 0.9em;
+    color: #666;
+    margin-left: 25px;
+}
+
+.error-message {
+    color: #d32f2f;
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 4px;
+    display: none;
+}
+
+.stats-container {
+    margin-top: 20px;
+    padding: 10px;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.cluster-stat {
+    margin: 5px 0;
+    padding: 5px;
+    border-bottom: 1px solid #eee;
+}
+
+.breed-table {
+    width: 100%;
+    margin-top: 15px;
+    border-collapse: collapse;
+}
+
+.breed-table th, .breed-table td {
+    padding: 8px;
+    text-align: center;
+    border: 1px solid #ddd;
+}
+
+.breed-table th {
+    background-color: #f5f5f5;
+}
+
+.breed-table tr:nth-child(even) {
+    background-color: #fafafa;
+}
+
+.help-text {
+    margin-top: 20px;
+    padding: 10px;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.help-text ol {
+    padding-left: 20px;
+}
+
+.tooltip {
+    position: relative;
+    display: inline-block;
+    cursor: help;
+    border-bottom: 1px dotted #333;
+}
+
+.tooltip .tooltiptext {
+    visibility: hidden;
+    width: 300px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 8px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -150px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.tooltip .tooltiptext::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #333 transparent transparent transparent;
+}
+
+.tooltip:hover .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+}
+
+.multi-feature-explanation {
+    padding: 15px;
+    background: #e8f5e8;
+    border-left: 4px solid #4CAF50;
+    border-radius: 4px;
+    font-size: 0.9em;
+    line-height: 1.6;
+    display: block;
+    position: sticky;
+    top: 20px;
+}
+
+.multi-feature-explanation.show {
+    display: block;
+}
+
+.bottom-section {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.info-panel {
+    padding: 20px;
+    background: #f5f5f5;
+    border-radius: 8px;
+}
+
+button {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+.loading {
+    display: none;
+    margin: 10px 0;
+    padding: 10px;
+    background-color: #fff3cd;
+    border: 1px solid #ffeeba;
+    border-radius: 4px;
+    color: #856404;
+}
+
+button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.scroll-indicator {
+    text-align: center;
+    margin: 20px 0;
+    color: #4CAF50;
+    cursor: pointer;
+    animation: pulse 2s infinite;
+}
+
+.scroll-arrow {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+
+.scroll-indicator.hidden {
+    display: none;
+}
+
+.preview-section {
+    background: #f8f9fa;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border-left: 4px solid #4CAF50;
+}
+
+.preview-card {
+    background: white;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 5px;
+}
+
+.preview-card h4 {
+    margin: 0 0 8px 0;
+    color: #4CAF50;
+}
+
+.preview-card p {
+    margin: 4px 0;
+    font-size: 0.9em;
+}
+
+.preview-note {
+    text-align: center;
+    color: #666;
+    font-style: italic;
+}
+
+/* FLOATING NAVIGATION - IMPROVED POSITIONING */
+.floating-nav {
+    position: fixed;
+    right: 10px;  /* Moved closer to plot - reduced from 20px to 10px */
+    top: 50%;
+    z-index: 100;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;  /* Increased gap for better visibility - changed from 100px to 15px */
+    align-items: stretch;
+    /* Enhanced container styling */
+    border: 1px solid rgba(0,0,0,0.1);
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.95);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.nav-button {
+    display: block;
+    border: none;
+    background: #4CAF50;
+    color: white;
+    padding: 10px 14px;  /* Slightly reduced padding for better fit */
+    cursor: pointer;
+    border-radius: 6px;  /* Less rounded for modern look */
+    font-size: 13px;     /* Slightly smaller font */
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);  /* Softer shadow */
+    transition: all 0.3s ease;
+    min-width: 120px;    /* Reduced minimum width */
+    text-align: center;
+    width: 100%;
+    margin: 0;  /* Remove any inherited margin */
+}
+
+.nav-button:hover {
+    background: #45a049;
+    transform: scale(1.05);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 3% auto;
+    padding: 0;
+    border-radius: 8px;
+    width: 95%;
+    max-width: 1000px;
+    max-height: 90vh;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+
+.modal-header {
+    background-color: #4CAF50;
+    color: white;
+    padding: 20px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.modal-body {
+    padding: 20px;
+    max-height: 75vh;
+    overflow-y: auto;
+    line-height: 1.6;
+}
+
+.modal-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 14px;
+}
+
+.modal-body table th,
+.modal-body table td {
+    border: 1px solid #ddd;
+    padding: 8px 12px;
+    text-align: left;
+}
+
+.modal-body table th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+    color: #333;
+}
+
+.modal-body table tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.modal-body table tr:hover {
+    background-color: #f5f5f5;
+}
+
+.close {
+    color: white;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.close:hover {
+    background-color: rgba(255,255,255,0.2);
+}
+
+.enhanced-header {
+    margin: 0 0 15px 0;
+    padding: 15px;
+    background: #f8f9fa;
+    border-left: 4px solid #4CAF50;
+    border-radius: 4px;
+}
+
+.enhanced-header h3, .enhanced-header h4 {
+    margin: 0 0 5px 0;
+    color: #2e7d32;
+    font-size: 1.3em;
+    font-weight: bold;
+}
+
+.header-description {
+    margin: 0;
+    color: #666;
+    font-size: 0.9em;
+    font-style: italic;
+}

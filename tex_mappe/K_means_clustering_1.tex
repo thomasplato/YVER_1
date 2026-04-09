@@ -1,0 +1,334 @@
+\documentclass[12pt, a4paper
+]{article}
+\usepackage[utf8]{inputenc}% standard in Overleaf
+\usepackage[danish]{babel}
+\usepackage{graphicx} % to insert pics
+\usepackage[parfill]{parskip}% Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{amsmath}% necessary for equations
+\usepackage{amssymb}
+\usepackage{hyperref} % to use web refereces
+\usepackage{endnotes}
+\usepackage{hyperref}
+\usepackage{float} 
+
+\title{Klynge-algoritmer eller 'K-means algorithm' \\
+    \large Unsupervised Learning og 'Clustering' }
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\section{Clustering (klynger)}
+
+\begin{minipage}{0.5\textwidth}\raggedright
+
+Forestil dig, at du har hundredvis af datapunkter spredt ud i et koordinatsystem. Med det blotte øje kan du måske ane, at nogle punkter klumper sig sammen -- men kan en computer finde disse grupper automatisk?
+
+Det er præcis, hvad \textit{K-means clustering} gør. Algoritmen får blot data som input og finder selv de naturlige grupperinger. Vi vælger antallet af klynger $K$, og algoritmen klarer resten.
+
+
+\end{minipage}
+\begin{minipage}{0.5\textwidth}
+\includegraphics[width=\linewidth]{Pics/working_with_algoithms.png}
+\end{minipage}
+
+Metoden anvendes blandt andet til kundesegmentering i virksomheder og til billedkomprimering inden for digital billedbehandling. Vi skal se, hvordan den også kan afsløre biologiske forskelle mellem ko-racer -- uden at kende til racerne på forhånd.
+
+\begin{minipage}{0.5\textwidth}\raggedright
+
+
+Metoden sigter på at gruppere m eksempler i K sammenhængende grupper. I illustrationen her bruger vi 300 punkter, så $m=300$. Vi vælger 4 clusters, så $K=4$. K-means clustering er en iterativ (gentagende) procedure:
+\end{minipage}
+\begin{minipage}{0.5\textwidth}
+\includegraphics[width=\linewidth]{Pics/original_data.png}
+\end{minipage}
+
+\begin{center}
+    \includegraphics[scale = 0.5]{Mælkeydelse/K_means_algo/K_means_explained_main/Pics/K-means.drawio.png}
+\end{center}
+
+Ideen er altså: 
+\begin{itemize}
+  \item Først vælges tilfældigt K tyngdepunkter (centroids) for de ønskede clusters (vi vælger fx tilfældigt 4 af punkterne som udgangspunkt for vores 'clusters')
+  \item Vi udregner afstande fra alle punkter til alle centroids 
+  \item Vi knytter hvert eksempel (hvert punkt) til den nærmeste centroid, og så
+  \item Genberegner vi K (her 4) nye centroids ved at se på ALLE punkter i et cluster - og udregner gennemsnittet af dem alle. Det er nye, bedre clusters.
+\end{itemize}
+Vi ser her 8 iterationer af denne algoritme:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{Pics/IterationA.png}
+
+\includegraphics[width=0.75\textwidth]{Pics/IterationB.png}
+\caption{K-means algoritmen: Iteration 1--4.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{Pics/IterationC.png}
+
+\includegraphics[width=0.75\textwidth]{Pics/IterationD.png}
+\caption{K-means algoritmen: Iteration 5--8.}
+\end{figure}
+
+Vi vælger altså først 4 tilfældige punkter blandt de 300 punkter. Så 'tildeler' vi hvert punkt til den tætteste 'centroid' (det sorte kryds) - her har vi også givet dem en farve. Så genberegner man nye placeringer af de 4 centroids - hvorefter vi igen beregner hvilke krydser hvert punkt så er tættest på osv (ændrer evt. farve på punktet. Der er vist 8 iterationer, hvor det ses at krydserne (vores centroids eller tyngdepunkter) flytter sig indtil vi får en pæn inddeling i 4 clusters.
+Vi kan se hvorledes krydserne flytter sig fra den oprindelige placering til den endelige 'clustering'. Bemærk at den ene punkt i den orange cluster næsten ikke flytter sig.
+\footnote{\textbf{Praktiske detaljer i implementeringen i vores web-applikation:} I den faktiske kode bruges Python-biblioteket \texttt{scikit-learn}, som afviger fra den simple beskrivelse på nogle punkter. For det første vælges startcentroiderne ikke helt tilfældigt, men med en metode kaldet \emph{k-means++}, der spreder centroiderne bedre fra starten. For det andet køres algoritmen typisk flere gange med forskellige startpunkter, og det bedste resultat beholdes---dette reducerer risikoen for at ende i en dårlig lokal løsning. Endelig stopper iterationen ikke efter et fast antal gennemløb, men når centroiderne flytter sig mindre end en fastsat tolerance. Disse optimeringer ændrer ikke algoritmens grundlæggende idé, men gør den mere robust i praksis.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.5]{Pics/centroid_movement.png}
+\caption{Centroidernes bevægelse.}
+\end{figure}
+
+\section*{Længder og afstande i K-means algoritmen}
+
+Når vi arbejder med K-means algoritmen, skal vi måle afstanden mellem datapunkter 
+og de såkaldte \textit{centroider} (tyngdepunkter for klynger). For at gøre dette har vi 
+brug for et begreb om \textit{længde} i matematik.
+
+\subsection*{Punkter og stedvektorer}
+
+I et koordinatsystem kan vi beskrive et punkt $P$ ved dets koordinater, fx $P = (3, 4)$. 
+Men vi kan også beskrive punktet ved hjælp af en \textit{stedvektor} -- det er vektoren, 
+der peger fra origo $(0,0)$ til punktet $P$. Vi skriver stedvektoren som:
+\[
+\vec{OP} = \mathbf{v} = \begin{pmatrix} 3 \\ 4 \end{pmatrix}
+\]
+Længden af denne vektor er det samme som afstanden fra origo til punktet $P$. 
+Vi bruger notationen $\|\mathbf{v}\|$ for længden af vektoren $\mathbf{v}$.
+
+\subsection*{Euklidisk længde (2-normen)}
+
+Den mest almindelige måde at måle længde på kaldes \textit{den euklidiske længde} 
+eller \textit{2-normen}. For en vektor 
+\[
+\mathbf{v} = \begin{pmatrix} x \\ y \end{pmatrix}
+\]
+er den euklidiske længde givet ved Pythagoras' sætning:
+\[
+\| \mathbf{v} \|_2 = \sqrt{x^2 + y^2}
+\]
+
+\textbf{Eksempel:} For vektoren $\mathbf{v} = \begin{pmatrix} 3 \\ 4 \end{pmatrix}$ får vi
+\[
+\left\| \begin{pmatrix} 3 \\ 4 \end{pmatrix} \right\|_2 = \sqrt{3^2 + 4^2} = \sqrt{9 + 16} = \sqrt{25} = 5
+\]
+Altså er afstanden fra origo til punktet $(3, 4)$ lig med 5.
+
+\subsection*{1-normen (Manhattan-afstanden)}
+
+Der findes andre måder at måle længde på. \textit{1-normen} (også kaldet 
+\textit{Manhattan-afstanden}) defineres som summen af de absolutte værdier 
+af koordinaterne. For en vektor
+\[
+\mathbf{v} = \begin{pmatrix} x \\ y \end{pmatrix}
+\]
+er 1-normen givet ved:
+\[
+\| \mathbf{v} \|_1 = |x| + |y|
+\]
+
+\textbf{Eksempel:} For vektoren $\mathbf{v} = \begin{pmatrix} 3 \\ 4 \end{pmatrix}$ får vi
+\[
+\left\| \begin{pmatrix} 3 \\ 4 \end{pmatrix} \right\|_1 = |3| + |4| = 3 + 4 = 7
+\]
+
+Bemærk, at den samme vektor har længde 5 i 2-normen, men længde 7 i 1-normen!
+
+\textbf{Hvorfor hedder det Manhattan-afstanden?} Navnet stammer fra gadenettet 
+på Manhattan i New York. Byen er anlagt i et gitter med retvinklede gader og 
+avenuer. Hvis du skal gå fra ét gadekryds til et andet, kan du ikke gå diagonalt 
+gennem bygningerne -- du må følge gaderne i vandret og lodret retning.
+
+
+\textit{Forestil dig, at du står i krydset ved origo $(0,0)$ og skal hen til punktet $(3,4)$.\\
+Den direkte vej (``fugleflugt'') har længde $5$ -- det er 2-normen.\\
+Men hvis du går langs gaderne: 3 blokke mod øst og 4 blokke mod nord,\\
+så går du i alt $3 + 4 = 7$ blokke -- det er 1-normen.}
+
+\subsection*{$\infty$-normen (maks-normen)}
+
+En tredje mulighed er \textit{$\infty$-normen} (eller \textit{maks-normen}). 
+Her vælger vi simpelthen den største af koordinaternes absolutte værdier. 
+For en vektor
+\[
+\mathbf{v} = \begin{pmatrix} x \\ y \end{pmatrix}
+\]
+er $\infty$-normen givet ved:
+\[
+\| \mathbf{v} \|_\infty = \max\{|x|, |y|\}
+\]
+
+\textbf{Eksempel:} For vektoren $\mathbf{v} = \begin{pmatrix} 3 \\ 4 \end{pmatrix}$ får vi
+\[
+\left\| \begin{pmatrix} 3 \\ 4 \end{pmatrix} \right\|_\infty = \max\{|3|, |4|\} = \max\{3, 4\} = 4
+\]
+
+\subsection*{Sammenligning af de tre normer}
+
+Lad os samle resultaterne for vektoren $\mathbf{v} = \begin{pmatrix} 3 \\ 4 \end{pmatrix}$:
+
+\begin{center}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Norm} & \textbf{Formel} & \textbf{Længde} \\
+\hline
+2-normen (euklidisk) & $\sqrt{3^2 + 4^2}$ & 5 \\
+1-normen (Manhattan) & $|3| + |4|$ & 7 \\
+$\infty$-normen (maks) & $\max\{3, 4\}$ & 4 \\
+\hline
+\end{tabular}
+\end{center}
+
+Den samme vektor har altså forskellig ``længde'' afhængigt af, hvilken norm vi bruger!
+
+\subsection*{K-means og valg af længde}
+
+I K-means bruges som regel den euklidiske længde (2-normen), fordi den svarer til den 
+``almindelige'' afstand i planen eller i rummet. Men i princippet kan algoritmen 
+bruges med andre normer, hvis man ønsker at gruppere punkterne efter en 
+anden idé om nærhed. Dette valg kan ændre de klynger, som algoritmen finder.
+
+\subsection*{Fra længde til afstand mellem to punkter}
+
+Vi har indtil nu defineret længden af en vektor -- altså afstanden fra origo til et punkt. 
+Men i K-means algoritmen har vi brug for at måle afstanden \textit{mellem to vilkårlige punkter}. 
+Hvordan gør vi det?
+
+Lad os sige, at vi har to punkter $P = (p_1, p_2)$ og $Q = (q_1, q_2)$ i planen. 
+Vi kan beskrive disse ved deres stedvektorer:
+\[
+\mathbf{p} = \begin{pmatrix} p_1 \\ p_2 \end{pmatrix} \quad \text{og} \quad 
+\mathbf{q} = \begin{pmatrix} q_1 \\ q_2 \end{pmatrix}
+\]
+
+Afstanden mellem $P$ og $Q$ finder vi ved at betragte \textit{differensvektoren}:
+\[
+\mathbf{p} - \mathbf{q} = \begin{pmatrix} p_1 - q_1 \\ p_2 - q_2 \end{pmatrix}
+\]
+
+Afstanden er længden af denne differensvektor. Med den euklidiske norm får vi:
+\[
+d(P, Q) = \| \mathbf{p} - \mathbf{q} \|_2 = \sqrt{(p_1 - q_1)^2 + (p_2 - q_2)^2}
+\]
+Her vil vi også bruge notationen: 
+$d(\mathbf{p}, \mathbf{c})$ for vektorer.
+
+\textbf{Eksempel:} Lad $P = (5, 7)$ og $Q = (2, 3)$. Differensvektoren er:
+\[
+\mathbf{p} - \mathbf{q} = \begin{pmatrix} 5 \\ 7 \end{pmatrix} - \begin{pmatrix} 2 \\ 3 \end{pmatrix} 
+= \begin{pmatrix} 3 \\ 4 \end{pmatrix}
+\]
+Afstanden mellem punkterne er:
+\[
+d(P, Q) = \left\| \begin{pmatrix} 3 \\ 4 \end{pmatrix} \right\|_2 = \sqrt{3^2 + 4^2} = \sqrt{25} = 5
+\]
+
+Dette er præcis den formel, du kender fra geometri -- afstanden mellem to punkter i et koordinatsystem.
+
+\subsection*{Afstande i K-means: Punkt til centroid}
+
+Nu kan vi præcisere, hvad der sker i K-means algoritmen. Hvert datapunkt skal 
+tildeles til den nærmeste centroid. Hvis vi har $K$ centroids med stedvektorer 
+$\mathbf{c}_1, \mathbf{c}_2, \ldots, \mathbf{c}_K$, beregner vi afstanden fra et 
+datapunkt $\mathbf{p}$ til hver af dem:
+\[
+d(\mathbf{p}, \mathbf{c}_1), \quad d(\mathbf{p}, \mathbf{c}_2), \quad \ldots, \quad d(\mathbf{p}, \mathbf{c}_K)
+\]
+Punktet tildeles til den klynge, hvor afstanden er \textit{mindst}.
+
+\textbf{Eksempel:} Antag at vi har et datapunkt 
+$\mathbf{p} = \begin{pmatrix} 4 \\ 6 \end{pmatrix}$ 
+og to centroids 
+$\mathbf{c}_1 = \begin{pmatrix} 2 \\ 5 \end{pmatrix}$ og 
+$\mathbf{c}_2 = \begin{pmatrix} 7 \\ 8 \end{pmatrix}$. 
+
+Vi beregner afstandene:
+\begin{align*}
+d(\mathbf{p}, \mathbf{c}_1) &= \left\| \begin{pmatrix} 4 \\ 6 \end{pmatrix} - \begin{pmatrix} 2 \\ 5 \end{pmatrix} \right\|_2 
+= \left\| \begin{pmatrix} 2 \\ 1 \end{pmatrix} \right\|_2 
+= \sqrt{4 + 1} = \sqrt{5} \approx 2{,}24 \\[6pt]
+d(\mathbf{p}, \mathbf{c}_2) &= \left\| \begin{pmatrix} 4 \\ 6 \end{pmatrix} - \begin{pmatrix} 7 \\ 8 \end{pmatrix} \right\|_2 
+= \left\| \begin{pmatrix} -3 \\ -2 \end{pmatrix} \right\|_2 
+= \sqrt{9 + 4} = \sqrt{13} \approx 3{,}61
+\end{align*}
+
+Da $d(\mathbf{p}, \mathbf{c}_1) < d(\mathbf{p}, \mathbf{c}_2)$, tildeles punktet til klynge 1.
+
+\subsection*{Beregning af nye centroids}
+
+Når alle punkter er tildelt en klynge, skal vi opdatere centroiderne. Den nye 
+centroid for en klynge er \textit{gennemsnittet} af alle punkter i klyngen.
+
+Hvis klynge $j$ indeholder $m$ punkter med stedvektorer $\mathbf{p}_1, \mathbf{p}_2, \ldots, \mathbf{p}_m$, 
+så er den nye centroid:
+\[
+\mathbf{c}_j = \frac{1}{m} \sum_{i=1}^{m} \mathbf{p}_i 
+= \frac{1}{m} \left( \begin{pmatrix} p_{1,1} \\ p_{1,2} \end{pmatrix} + \begin{pmatrix} p_{2,1} \\ p_{2,2} \end{pmatrix} + \cdots + \begin{pmatrix} p_{m,1} \\ p_{m,2} \end{pmatrix} \right)
+= \begin{pmatrix} \frac{1}{m}\sum_{i=1}^{m} p_{i,1} \\[4pt] \frac{1}{m}\sum_{i=1}^{m} p_{i,2} \end{pmatrix}
+\]
+
+Altså finder vi gennemsnittet af alle $x$-koordinater og gennemsnittet af alle $y$-koordinater.
+
+\textbf{Eksempel:} En klynge indeholder tre punkter med stedvektorer:
+\[
+\mathbf{p}_1 = \begin{pmatrix} 2 \\ 4 \end{pmatrix}, \quad
+\mathbf{p}_2 = \begin{pmatrix} 3 \\ 5 \end{pmatrix}, \quad
+\mathbf{p}_3 = \begin{pmatrix} 4 \\ 3 \end{pmatrix}
+\]
+Den nye centroid bliver:
+\[
+\mathbf{c} = \frac{1}{3} \left( \begin{pmatrix} 2 \\ 4 \end{pmatrix} + \begin{pmatrix} 3 \\ 5 \end{pmatrix} + \begin{pmatrix} 4 \\ 3 \end{pmatrix} \right)
+= \frac{1}{3} \begin{pmatrix} 9 \\ 12 \end{pmatrix}
+= \begin{pmatrix} 3 \\ 4 \end{pmatrix}
+\]
+
+Dette forklarer, hvorfor centroiderne ``vandrer'' mod midten af deres klynge 
+i løbet af iterationerne -- de tilpasser sig til gennemsnittet af de punkter, de tiltrækker.
+
+\subsection*{Problemet med forskellige skalaer}
+
+Overvej nu følgende situation: Vi vil gruppere biler efter deres \textit{pris} (i kroner) 
+og \textit{vægt} (i ton). En typisk bil koster måske 300.000 kr og vejer 1,5 ton. 
+
+Hvis vi beskriver en bil ved vektoren 
+$\mathbf{b} = \begin{pmatrix} \text{pris} \\ \text{vægt} \end{pmatrix}$
+og beregner den euklidiske afstand mellem to biler:
+\[
+d = \left\| \begin{pmatrix} \text{pris}_1 \\ \text{vægt}_1 \end{pmatrix} - \begin{pmatrix} \text{pris}_2 \\ \text{vægt}_2 \end{pmatrix} \right\|_2
+= \sqrt{(\text{pris}_1 - \text{pris}_2)^2 + (\text{vægt}_1 - \text{vægt}_2)^2}
+\]
+vil prisforskellen fuldstændigt dominere. En prisforskel på 10.000 kr giver et 
+bidrag på $10.000^2 = 100.000.000$, mens en vægtforskel på 0,5 ton kun giver 
+$0{,}5^2 = 0{,}25$.
+
+Resultatet er, at algoritmen reelt kun grupperer efter pris og ignorerer vægten. 
+Det er sjældent, hvad vi ønsker.
+
+\subsection*{Standardisering: En løsning}
+
+Løsningen er at \textit{standardisere} data, så alle variable har sammenlignelig skala. For hver variabel $X$ beregner vi:
+\[
+X_{\text{std}} = \frac{X - \mu}{\sigma}
+\]
+hvor $\mu$ er gennemsnittet af $X$, og $\sigma$ er standardafvigelsen.
+
+Efter standardisering har hver variabel gennemsnit 0 og standardafvigelse 1. Det betyder, at en værdi på $+2$ altid betyder ``to standardafvigelser over gennemsnittet'' -- uanset om vi taler om pris, vægt eller noget helt tredje.
+
+\textbf{Eksempel:} Antag at priser har gennemsnit $\mu = 300.000$ kr og standardafvigelse $\sigma = 50.000$ kr. En bil til 350.000 kr får den standardiserede værdi:
+\[
+\text{pris}_{\text{std}} = \frac{350.000 - 300.000}{50.000} = 1{,}0
+\]
+Denne værdi ligger én standardafvigelse over gennemsnittet.
+
+Når vi standardiserer alle variable, kan vi sammenligne dem på lige fod, og K-means algoritmen vil tage alle variable med i betragtning -- ikke kun dem med de største talværdier.
+
+\textbf{Bemærk:} I den interaktive app, som vi ser på senere, sker standardiseringen automatisk bag kulisserne. Men det er vigtigt at forstå princippet, fordi det har betydning for, hvordan klyngerne dannes.
+
+
+Læs meget mere på \href{https://aimat.dk/}{AIMAT.dk}
+
+
+\end{document}
