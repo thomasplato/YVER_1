@@ -160,18 +160,6 @@ Fire PDF-filer med komplet dokumentation og øvelser:
 - Missing values erstattes med feature mean
 - Standard skalering før clustering
 
-## 🤝 Bidrag
-
-Dette projekt er udviklet til undervisningsbrug på KVUC. Feedback og forslag er velkomne!
-
-## 📧 Kontakt
-
-For spørgsmål eller support, kontakt repository maintainer.
-
-## 📜 License
-
-Educational use. Se specifik licensinformation for detaljer.
-
 ---
 
 *Udviklet med Flask og scikit-learn til interaktiv machine learning undervisning.*
